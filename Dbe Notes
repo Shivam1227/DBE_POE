@@ -1,0 +1,538 @@
+===========================
+🔐 DCL in SQL
+===========================
+
+-- Give permission to user
+GRANT privilege_name ON object_name TO user_name;
+
+-- Example: Allow SELECT on employees table to user1
+GRANT SELECT ON employees TO user1;
+
+
+-- Remove permission
+REVOKE privilege_name ON object_name FROM user_name;
+
+-- Example: Remove SELECT permission
+REVOKE SELECT ON employees FROM user1;
+
+===========================
+🔁 TCL in SQL
+===========================
+
+-- Start of transaction (implicit)
+UPDATE accounts SET balance = balance - 1000 WHERE acc_id = 1;
+UPDATE accounts SET balance = balance + 1000 WHERE acc_id = 2;
+
+-- Save transaction permanently
+COMMIT;
+
+
+-- Rollback changes
+ROLLBACK;
+
+
+-- Create savepoint
+SAVEPOINT sp1;
+
+-- Rollback to savepoint
+ROLLBACK TO sp1;
+
+
+===========================
+📊 Aggregate Functions in SQL
+===========================
+
+-- Count number of employees
+SELECT COUNT(*) FROM employees;
+
+-- Total salary of all employees
+SELECT SUM(salary) FROM employees;
+
+-- Average salary
+SELECT AVG(salary) FROM employees;
+
+-- Minimum salary
+SELECT MIN(salary) FROM employees;
+
+-- Maximum salary
+SELECT MAX(salary) FROM employees;
+
+-- Using GROUP BY with aggregate functions
+SELECT department, AVG(salary) AS avg_salary
+FROM employees
+GROUP BY department;
+
+
+===========================
+🔗 JOINS in SQL
+===========================
+
+-- INNER JOIN
+SELECT e.name, d.department_name
+FROM employees e
+INNER JOIN departments d
+ON e.dept_id = d.dept_id;
+
+-- LEFT JOIN
+SELECT e.name, d.department_name
+FROM employees e
+LEFT JOIN departments d
+ON e.dept_id = d.dept_id;
+
+-- RIGHT JOIN
+SELECT e.name, d.department_name
+FROM employees e
+RIGHT JOIN departments d
+ON e.dept_id = d.dept_id;
+
+-- FULL OUTER JOIN
+SELECT e.name, d.department_name
+FROM employees e
+FULL JOIN departments d
+ON e.dept_id = d.dept_id;
+
+-- CROSS JOIN
+SELECT e.name, d.department_name
+FROM employees e
+CROSS JOIN departments d;
+
+-- SELF JOIN
+SELECT e1.name AS Employee, e2.name AS Manager
+FROM employees e1
+INNER JOIN employees e2
+ON e1.manager_id = e2.emp_id;
+
+===========================
+🔍 Subqueries in SQL
+===========================
+
+-- Single-row Subquery
+SELECT name, salary
+FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees);
+
+-- Multi-row Subquery (using IN)
+SELECT name
+FROM employees
+WHERE dept_id IN (SELECT dept_id FROM departments WHERE location = 'Delhi');
+
+===========================
+🔍 Trigger
+===========================
+
+DELIMITER $$
+
+CREATE TRIGGER log_employee_insert
+AFTER INSERT ON employees
+FOR EACH ROW
+BEGIN
+    INSERT INTO audit_log(action, emp_id, timestamp)
+    VALUES ('INSERT', NEW.emp_id, NOW());
+END$$
+
+DELIMITER ;
+
+===========================
+📌 Views IN SQL
+===========================
+-- 📌 CREATE VIEW: Used to save a query as a virtual table
+CREATE VIEW view_name AS
+SELECT column1, column2, ...
+FROM table_name
+WHERE condition;
+
+-- Example:
+CREATE VIEW high_salary_employees AS
+SELECT emp_id, name, salary
+FROM employees
+WHERE salary > 50000;
+
+
+-- 📌 SELECT from a VIEW (same as a normal table)
+SELECT * FROM view_name;
+
+
+-- 📌 UPDATE VIEW (change the query definition)
+CREATE OR REPLACE VIEW view_name AS
+SELECT column1, column2
+FROM table_name
+WHERE new_condition;
+
+
+-- 📌 DROP VIEW: Remove the view from the database
+DROP VIEW view_name;
+
+
+-- 📌 Check all VIEWS in current DB (MySQL)
+SHOW FULL TABLES WHERE Table_type = 'VIEW';
+
+-- 📌 Create VIEW with JOIN
+CREATE VIEW employee_department AS
+SELECT e.emp_id, e.name, d.dept_name
+FROM employees e
+JOIN departments d ON e.dept_id = d.dept_id;
+
+===========================
+📌 INDEXING IN SQL
+===========================
+
+-- 🧱 Create a simple (single-column) index
+CREATE INDEX index_name
+ON table_name (column_name);
+
+-- Example:
+CREATE INDEX idx_student_name
+ON students (name);
+
+
+-- 🧱 Create a UNIQUE index (prevents duplicate values)
+CREATE UNIQUE INDEX index_name
+ON table_name (column_name);
+
+-- Example:
+CREATE UNIQUE INDEX idx_email_unique
+ON users (email);
+
+
+-- 🧱 Create a MULTI-COLUMN (composite) index
+CREATE INDEX index_name
+ON table_name (column1, column2);
+
+-- Example:
+CREATE INDEX idx_emp_dept
+ON employees (dept_id, name);
+
+
+-- 🧭 Show all indexes on a table (MySQL)
+SHOW INDEX FROM table_name;
+
+-- Example:
+SHOW INDEX FROM employees;
+
+
+-- ✏️ Drop (remove) an index
+DROP INDEX index_name
+ON table_name;
+
+-- Example:
+DROP INDEX idx_student_name
+ON students;
+
+
+-- ⚡ Note:
+-- - Indexes speed up SELECT queries but slow down INSERT/UPDATE/DELETE.
+-- - Indexes do not change the data, only how it's accessed.
+-- - Primary keys and unique constraints automatically create indexes.
+
+=========================================
+📌 ROW-LEVEL TRIGGERS (INSERT / UPDATE / DELETE)
+=========================================
+
+-- 🧱 INSERT Trigger (AFTER INSERT)
+-- Trigger executes automatically after a new row is inserted.
+CREATE TRIGGER trigger_name
+AFTER INSERT ON table_name
+FOR EACH ROW
+BEGIN
+    -- Actions to perform after insert
+    INSERT INTO log_table(action_type, record_id, action_time)
+    VALUES ('INSERT', NEW.id, NOW());
+END;
+
+-- Example:
+CREATE TRIGGER trg_employee_insert
+AFTER INSERT ON employees
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_log(action_performed, emp_id, log_time)
+    VALUES ('INSERT', NEW.emp_id, NOW());
+END;
+
+-- ✏️ UPDATE Trigger (AFTER UPDATE)
+-- Trigger executes after an existing row is updated.
+CREATE TRIGGER trigger_name
+AFTER UPDATE ON table_name
+FOR EACH ROW
+BEGIN
+    -- Actions to perform after update
+    INSERT INTO log_table(action_type, record_id, old_value, new_value, action_time)
+    VALUES ('UPDATE', OLD.id, OLD.column_name, NEW.column_name, NOW());
+END;
+
+-- Example:
+CREATE TRIGGER trg_employee_update
+AFTER UPDATE ON employees
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_log(action_performed, emp_id, old_salary, new_salary, log_time)
+    VALUES ('UPDATE', OLD.emp_id, OLD.salary, NEW.salary, NOW());
+END;
+
+-- ❌ DELETE Trigger (AFTER DELETE)
+-- Trigger executes after a row is deleted.
+CREATE TRIGGER trigger_name
+AFTER DELETE ON table_name
+FOR EACH ROW
+BEGIN
+    -- Actions to perform after delete
+    INSERT INTO log_table(action_type, record_id, action_time)
+    VALUES ('DELETE', OLD.id, NOW());
+END;
+
+-- Example:
+CREATE TRIGGER trg_employee_delete
+AFTER DELETE ON employees
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_log(action_performed, emp_id, log_time)
+    VALUES ('DELETE', OLD.emp_id, NOW());
+END;
+
+
+-- 🧭 Show all triggers in the database
+SHOW TRIGGERS;
+
+-- 🧼 Drop a trigger
+DROP TRIGGER IF EXISTS trigger_name;
+
+
+// =============================================
+// 📌 MySQL JDBC Example: INSERT, UPDATE, DELETE, SELECT
+// =============================================
+
+import java.sql.*;
+
+public class MySQLJDBCExample {
+    public static void main(String[] args) {
+        String url = "jdbc:mysql://localhost:3306/your_database_name";  // Replace with your DB name
+        String user = "root";                                          // Replace with your username
+        String password = "your_password";                             // Replace with your password
+
+        Connection conn = null;
+
+        try {
+            // ✅ Step 1: Load MySQL JDBC Driver
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
+            // ✅ Step 2: Establish Connection
+            conn = DriverManager.getConnection(url, user, password);
+            System.out.println("✅ Connected to MySQL Database!");
+
+            // =============================================
+            // 🧱 INSERT Operation
+            // =============================================
+            String insertQuery = "INSERT INTO students (id, name, age) VALUES (?, ?, ?)";
+            PreparedStatement insertStmt = conn.prepareStatement(insertQuery);
+            insertStmt.setInt(1, 101);
+            insertStmt.setString(2, "John");
+            insertStmt.setInt(3, 20);
+
+            int inserted = insertStmt.executeUpdate();
+            System.out.println("INSERT: " + inserted + " row(s) inserted.");
+
+            // =============================================
+            // ✏️ UPDATE Operation
+            // =============================================
+            String updateQuery = "UPDATE students SET age = ? WHERE id = ?";
+            PreparedStatement updateStmt = conn.prepareStatement(updateQuery);
+            updateStmt.setInt(1, 21);
+            updateStmt.setInt(2, 101);
+
+            int updated = updateStmt.executeUpdate();
+            System.out.println("UPDATE: " + updated + " row(s) updated.");
+
+            // =============================================
+            // ❌ DELETE Operation
+            // =============================================
+            String deleteQuery = "DELETE FROM students WHERE id = ?";
+            PreparedStatement deleteStmt = conn.prepareStatement(deleteQuery);
+            deleteStmt.setInt(1, 101);
+
+            int deleted = deleteStmt.executeUpdate();
+            System.out.println("DELETE: " + deleted + " row(s) deleted.");
+
+            // =============================================
+            // 📊 SELECT Operation
+            // =============================================
+            String selectQuery = "SELECT id, name, age FROM students";
+            PreparedStatement selectStmt = conn.prepareStatement(selectQuery);
+            ResultSet rs = selectStmt.executeQuery();
+
+            System.out.println("\nCurrent Records in 'students' Table:");
+            while (rs.next()) {
+                int id = rs.getInt("id");
+                String name = rs.getString("name");
+                int age = rs.getInt("age");
+
+                System.out.println("ID: " + id + ", Name: " + name + ", Age: " + age);
+            }
+
+            // ✅ Close resources
+            rs.close();
+            insertStmt.close();
+            updateStmt.close();
+            deleteStmt.close();
+            selectStmt.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (conn != null) conn.close();
+                System.out.println("🔌 Connection closed.");
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
+Compile Java Program
+javac -cp ".:lib/mysql-connector-j-8.0.x.jar" Main.java
+
+Run Java Program
+java -cp ".:lib/mysql-connector-j-8.0.x.jar" Main
+
+
+
+
+
+===========================
+🟢 CREATE (INSERT)
+===========================
+
+-- Insert a single document
+db.collection_name.insertOne({
+    key1: "value1",
+    key2: "value2"
+});
+
+-- Example:
+db.students.insertOne({
+    roll_no: 1,
+    name: "John",
+    age: 20
+});
+
+-- Insert multiple documents
+db.collection_name.insertMany([
+    { key1: "value1", key2: "value2" },
+    { key1: "value3", key2: "value4" }
+]);
+
+-- Example:
+db.students.insertMany([
+    { roll_no: 2, name: "Alice", age: 21 },
+    { roll_no: 3, name: "Bob", age: 19 }
+]);
+
+
+===========================
+🔵 READ (FIND)
+===========================
+
+-- Find all documents
+db.collection_name.find();
+
+-- Example:
+db.students.find();
+
+-- Find with condition (filter)
+db.collection_name.find({ key: "value" });
+
+-- Example:
+db.students.find({ name: "Alice" });
+
+-- Pretty print results
+db.collection_name.find().pretty();
+
+-- Example:
+db.students.find().pretty();
+
+-- Find one document
+db.collection_name.findOne({ key: "value" });
+
+-- Example:
+db.students.findOne({ roll_no: 1 });
+
+
+===========================
+🟡 UPDATE
+===========================
+
+-- Update one document
+db.collection_name.updateOne(
+    { filter_condition },
+    { $set: { field: new_value } }
+);
+
+-- Example:
+db.students.updateOne(
+    { roll_no: 1 },
+    { $set: { age: 22 } }
+);
+
+-- Update multiple documents
+db.collection_name.updateMany(
+    { filter_condition },
+    { $set: { field: new_value } }
+);
+
+-- Example:
+db.students.updateMany(
+    { age: { $lt: 21 } },
+    { $set: { status: "Minor" } }
+);
+
+
+===========================
+🔴 DELETE
+===========================
+
+-- Delete one document
+db.collection_name.deleteOne({ filter_condition });
+
+-- Example:
+db.students.deleteOne({ roll_no: 3 });
+
+-- Delete multiple documents
+db.collection_name.deleteMany({ filter_condition });
+
+-- Example:
+db.students.deleteMany({ age: { $lt: 21 } });
+
+-- Delete ALL documents in a collection
+db.collection_name.deleteMany({});
+
+-- Example:
+db.students.deleteMany({});
+
+
+===========================
+📊 OTHER USEFUL COMMANDS
+===========================
+
+-- Show current database
+db
+
+-- Show all databases
+show dbs
+
+-- Show all collections in current DB
+show collections
+
+-- Drop a collection
+db.collection_name.drop();
+
+-- Drop entire database
+db.dropDatabase();
+
+
+
+
+
+
+
+
+
+
+
